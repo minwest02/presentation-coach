@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>발표 연습 코치</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🎤 발표 연습 코치 <span>AI 음성 인식으로 말 속도·군말·시간을 분석해요</span></div>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="practice" role="tab">연습하기</button>
+    <button type="button" class="tab" data-tab="script" role="tab">원고 분석</button>
+    <button type="button" class="tab" data-tab="history" role="tab">연습 기록</button>
+    <button type="button" class="tab" data-tab="settings" role="tab">설정</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ───────── 연습하기 ───────── -->
+  <section class="panel" id="tab-practice">
+    <div class="notice warn" id="unsupported" hidden>
+      ⚠️ 이 브라우저는 음성 인식을 지원하지 않습니다. <b>크롬(Chrome)</b>에서 열어 주세요.
+      마이크 없이도 <b>체험 모드</b>와 <b>원고 분석</b>은 사용할 수 있어요.
+    </div>
+
+    <!-- 시작 전 -->
+    <div class="card start-card" id="startView">
+      <h1>5분 발표, 리허설부터 해 볼까요?</h1>
+      <p class="muted">시작을 누르고 평소처럼 발표하세요. 슬라이드를 넘길 때 <kbd>Space</kbd>를 누르면 구간별로 분석해 드려요.</p>
+      <div class="goal-row" id="goalSummary"></div>
+      <div class="start-actions">
+        <button type="button" class="btn primary big" id="startBtn">🎤 연습 시작</button>
+        <button type="button" class="btn big" id="demoBtn">▶ 체험 모드 <small>(샘플 발표 재생)</small></button>
+      </div>
+      <p class="privacy muted">크롬의 음성 인식은 음성을 구글 서버로 보내 텍스트로 바꿉니다. 분석 결과는 이 브라우저에만 저장됩니다.</p>
+    </div>
+
+    <!-- 연습 중 -->
+    <div id="liveView" hidden>
+      <div class="live-head">
+        <div class="rec-dot" id="recBadge">● 녹음 중</div>
+        <div class="timer"><b id="timerNow">0:00</b> <span class="muted">/ <span id="timerLimit">5:00</span></span></div>
+        <button type="button" class="btn danger" id="stopBtn">■ 연습 종료</button>
+      </div>
+      <div class="timebar"><div id="timebarFill"></div></div>
+
+      <div class="live-grid">
+        <div class="card stat">
+          <div class="stat-label">현재 속도 <span class="muted">(최근 20초)</span></div>
+          <div class="stat-value"><b id="liveCpm">–</b> <small>자/분</small></div>
+          <div class="gauge" aria-hidden="true">
+            <div class="gauge-band" id="gaugeBand"></div>
+            <div class="gauge-needle" id="gaugeNeedle"></div>
+          </div>
+          <div class="gauge-scale"><span>느림</span><span id="gaugeRange"></span><span>빠름</span></div>
+          <div class="stat-msg" id="liveSpeedMsg">말을 시작해 주세요</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">군말·습관어</div>
+          <div class="stat-value"><b id="liveFillers">0</b> <small>번</small></div>
+          <div class="chips" id="liveFillerChips"></div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">현재 구간</div>
+          <div class="stat-value"><b id="liveSection">슬라이드 1</b></div>
+          <div class="muted small" id="liveSectionTime">이 구간 0:00</div>
+          <button type="button" class="btn" id="nextSlideBtn">다음 슬라이드 ▶ <kbd>Space</kbd></button>
+        </div>
+      </div>
+
+      <div class="silence" id="silenceAlert" hidden>⏸ <span id="silenceText"></span></div>
+      <div class="card transcript" id="liveTranscript" aria-live="polite"></div>
+    </div>
+
+    <!-- 리포트 -->
+    <div id="reportView" hidden></div>
+  </section>
+
+  <!-- ───────── 원고 분석 ───────── -->
+  <section class="panel" id="tab-script" hidden>
+    <div class="card">
+      <h2>원고 분석</h2>
+      <p class="muted">원고를 붙여 넣으면 목표 속도로 읽었을 때 몇 분이 걸리는지, 원고 속 말버릇과 핵심 키워드를 확인합니다. 마이크 없이 쓸 수 있어요.</p>
+      <textarea id="scriptInput" rows="10" placeholder="발표 원고를 붙여 넣으세요."></textarea>
+      <div class="row">
+        <span class="muted small" id="scriptCount">0자</span>
+        <div class="spacer"></div>
+        <button type="button" class="btn primary" id="scriptBtn">분석하기</button>
+      </div>
+    </div>
+    <div id="scriptResult"></div>
+  </section>
+
+  <!-- ───────── 연습 기록 ───────── -->
+  <section class="panel" id="tab-history" hidden>
+    <div class="card">
+      <div class="row">
+        <h2>연습 기록</h2>
+        <div class="spacer"></div>
+        <button type="button" class="btn small-btn" id="clearHistoryBtn">기록 지우기</button>
+      </div>
+      <p class="muted" id="historyEmpty">아직 기록이 없습니다. 연습을 마치면 자동으로 저장돼요. (체험 모드는 저장하지 않음)</p>
+      <div id="historyBody" hidden>
+        <div class="chart-grid">
+          <figure><figcaption>말 속도 (자/분) · 색칠한 띠 = 목표 범위</figcaption><canvas id="historyCpmChart" height="200"></canvas></figure>
+          <figure><figcaption>1분당 군말·습관어 (낮을수록 좋음)</figcaption><canvas id="historyFillerChart" height="200"></canvas></figure>
+        </div>
+        <table class="history-table">
+          <thead><tr><th>회차</th><th>날짜</th><th>시간</th><th>속도</th><th>군말/분</th><th>침묵</th><th>점수</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 설정 ───────── -->
+  <section class="panel" id="tab-settings" hidden>
+    <form class="card settings" id="settingsForm">
+      <h2>설정</h2>
+      <div class="field-grid">
+        <label>목표 발표 시간 (분)<input type="number" id="setTime" min="1" max="60" step="0.5"></label>
+        <label>긴 침묵 기준 (초)<input type="number" id="setPause" min="1" max="15" step="0.5"></label>
+        <label>목표 속도 하한 (자/분)<input type="number" id="setMin" min="100" max="600" step="10"></label>
+        <label>목표 속도 상한 (자/분)<input type="number" id="setMax" min="100" max="700" step="10"></label>
+      </div>
+      <p class="hint">말 속도 기준은 자료마다 다릅니다(예: 보통 분당 300자로 보는 계산기도, 380~420자로 보는 계산기도 있음). 기본값 280~380자는 참고값이니, 편하게 들리는 내 속도를 찾아 조정하세요.</p>
+      <label>핵심 키워드 <span class="muted">(쉼표로 구분 — 발표에서 꼭 말해야 할 단어)</span>
+        <input type="text" id="setKeywords" placeholder="예: 문제 정의, 음성 인식, 검증, 한계"></label>
+      <label>간투사 목록 <span class="muted">(쉼표로 구분)</span><input type="text" id="setFillers"></label>
+      <label>습관어 목록 <span class="muted">(쉼표로 구분)</span><input type="text" id="setHabits"></label>
+      <p class="hint">'그', '저'는 "그 사람", "저 건물"처럼 지시어로도 쓰여서 기본 목록에서 뺐습니다. 내 말버릇이라면 추가하세요.</p>
+      <div class="row">
+        <button type="button" class="btn" id="resetSettingsBtn">기본값</button>
+        <div class="spacer"></div>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer class="foot muted">인공지능활용실습 개인 텀프로젝트 · 243432 박민서 · 음성 인식: Web Speech API</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="analyzer.js"></script>
+<script src="speech.js"></script>
+<script src="demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
